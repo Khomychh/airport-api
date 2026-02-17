@@ -16,9 +16,7 @@ class Flight(models.Model):
     )
     crew = models.ManyToManyField("Crew", related_name="flights")
     departure_time = models.DateTimeField()
-    arrival_time = (
-        models.DateTimeField()
-    )
+    arrival_time = models.DateTimeField()
 
     class Meta:
         ordering = ["departure_time"]
@@ -128,13 +126,13 @@ class Ticket(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["row", "seat", "flight"],
-                name="unique_ticket_for_flight"
+                fields=["row", "seat", "flight"], name="unique_ticket_for_flight"
             ),
         ]
         ordering = ["order", "flight", "row", "seat"]
 
-
     def __str__(self):
-        return (f"Ticket {self.id} for row {self.row} seat "
-                f"{self.seat} on flight {self.flight}")
+        return (
+            f"Ticket {self.id} for row {self.row} seat "
+            f"{self.seat} on flight {self.flight}"
+        )
