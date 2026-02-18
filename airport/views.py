@@ -18,7 +18,7 @@ from airport.serializers import (
     CrewSerializer,
     OrderSerializer,
     TicketSerializer,
-    AirplaneTypeSerializer,
+    AirplaneTypeSerializer, AirplaneListSerializer,
 )
 
 
@@ -33,8 +33,13 @@ class AirportViewSet(viewsets.ModelViewSet):
 
 
 class AirplaneViewSet(viewsets.ModelViewSet):
-    queryset = Airplane.objects.all()
+    queryset = Airplane.objects.select_related("airplane_type")
     serializer_class = AirplaneSerializer
+
+    def get_serializer_class(self):
+        if self.action in ["list", "retrieve"]:
+            return AirplaneListSerializer
+        return AirplaneSerializer
 
 
 class AirplaneTypeViewSet(viewsets.ModelViewSet):
