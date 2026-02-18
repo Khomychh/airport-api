@@ -121,7 +121,11 @@ class Ticket(models.Model):
     flight = models.ForeignKey(
         "Flight", on_delete=models.CASCADE, related_name="tickets"
     )
-    order = models.ForeignKey("Order", on_delete=models.CASCADE, related_name="tickets")
+    order = models.ForeignKey(
+        "Order",
+        on_delete=models.CASCADE,
+        related_name="tickets"
+    )
 
     class Meta:
         constraints = [
