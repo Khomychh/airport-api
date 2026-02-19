@@ -5,7 +5,9 @@ from django.db.models.functions import Concat
 from django.utils.dateparse import parse_date
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, OpenApiParameter
-from rest_framework import viewsets
+from rest_framework import viewsets, mixins
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.viewsets import GenericViewSet
 
 from airport.models import (
     Flight,
@@ -42,10 +44,8 @@ class FlightViewSet(viewsets.ModelViewSet):
         return FlightSerializer
 
     def get_queryset(self):
-        queryset = (
-            self.queryset
-            .select_related("route", "airplane")
-            .prefetch_related("crew")
+        queryset = self.queryset.select_related("route", "airplane").prefetch_related(
+            "crew"
         )
 
         route = self.request.query_params.get("route", None)
@@ -148,9 +148,7 @@ class AirplaneViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         name = self.request.query_params.get("name", None)
         if name:
-            self.queryset = self.queryset.filter(
-                name__icontains=name
-            ).order_by("name")
+            self.queryset = self.queryset.filter(name__icontains=name).order_by("name")
         return self.queryset
 
     @extend_schema(
@@ -186,11 +184,7 @@ class CrewViewSet(viewsets.ModelViewSet):
             if full_name:
                 queryset = (
                     queryset.annotate(
-                        full_name=Concat(
-                            "first_name",
-                            Value(" "),
-                            "last_name"
-                        )
+                        full_name=Concat("first_name", Value(" "), "last_name")
                     )
                     .filter(full_name__icontains=full_name)
                     .order_by("full_name")
@@ -231,9 +225,9 @@ class RouteViewSet(viewsets.ModelViewSet):
         if source:
             queryset = queryset.filter(source__icontains=source).order_by("source")
         if destination:
-            queryset = queryset.filter(
-                destination__icontains=destination
-            ).order_by("destination")
+            queryset = queryset.filter(destination__icontains=destination).order_by(
+                "destination"
+            )
 
         return queryset
 
@@ -260,9 +254,16 @@ class RouteViewSet(viewsets.ModelViewSet):
         return super().list(request, *args, **kwargs)
 
 
-class OrderViewSet(viewsets.ModelViewSet):
+class OrderViewSet(
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.ListModelMixin,
+    GenericViewSet,
+):
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
+    permission_classes = (IsAuthenticated,)
 
     def get_queryset(self):
         return self.queryset.filter(user=self.request.user)
