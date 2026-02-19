@@ -97,9 +97,14 @@ class Route(models.Model):
         "Airport", on_delete=models.CASCADE, related_name="routes_to"
     )
     distance = models.IntegerField()
+    route_str = models.CharField(max_length=510, editable=False, default="")
 
     def __str__(self):
-        return f"{self.source} -> {self.destination}"
+        return self.route_str
+
+    def save(self, *args, **kwargs):
+        self.route_str = f"{self.source} -> {self.destination}"
+        super().save(*args, **kwargs)
 
 
 class Order(models.Model):
@@ -121,11 +126,7 @@ class Ticket(models.Model):
     flight = models.ForeignKey(
         "Flight", on_delete=models.CASCADE, related_name="tickets"
     )
-    order = models.ForeignKey(
-        "Order",
-        on_delete=models.CASCADE,
-        related_name="tickets"
-    )
+    order = models.ForeignKey("Order", on_delete=models.CASCADE, related_name="tickets")
 
     class Meta:
         constraints = [

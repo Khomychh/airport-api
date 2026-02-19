@@ -1,5 +1,6 @@
 from django.db import transaction
 from rest_framework import serializers
+from rest_framework.relations import SlugRelatedField
 
 from airport.models import (
     Airport,
@@ -11,19 +12,6 @@ from airport.models import (
     Ticket,
     Route,
 )
-
-
-class FlightSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Flight
-        fields = (
-            "id",
-            "route",
-            "airplane",
-            "crew",
-            "departure_time",
-            "arrival_time",
-        )
 
 
 class AirportSerializer(serializers.ModelSerializer):
@@ -49,10 +37,7 @@ class AirplaneSerializer(serializers.ModelSerializer):
 
 
 class AirplaneListSerializer(serializers.ModelSerializer):
-    airplane_type = serializers.CharField(
-        source="airplane_type.name",
-        read_only=True
-    )
+    airplane_type = serializers.CharField(source="airplane_type.name", read_only=True)
 
     class Meta:
         model = Airplane
@@ -96,14 +81,8 @@ class RouteSerializer(serializers.ModelSerializer):
 
 
 class RouteListSerializer(serializers.ModelSerializer):
-    source = serializers.CharField(
-        source="source.name",
-        read_only=True
-    )
-    destination = serializers.CharField(
-        source="destination.name",
-        read_only=True
-    )
+    source = serializers.CharField(source="source.name", read_only=True)
+    destination = serializers.CharField(source="destination.name", read_only=True)
 
     class Meta:
         model = Route
@@ -126,16 +105,21 @@ class TicketSerializer(serializers.ModelSerializer):
         )
 
 
+class TicketRetrieveForFlightSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Ticket
+        fields = (
+            "row",
+            "seat",
+        )
+
+
 class OrderSerializer(serializers.ModelSerializer):
     tickets = TicketSerializer(many=True, read_only=False, allow_empty=False)
 
     class Meta:
         model = Order
-        fields = (
-            "id",
-            "created_at",
-            "tickets"
-        )
+        fields = ("id", "created_at", "tickets")
 
     def create(self, validated_data):
         with transaction.atomic():
@@ -144,3 +128,58 @@ class OrderSerializer(serializers.ModelSerializer):
             for ticket_data in tickets_data:
                 Ticket.objects.create(order=order, **ticket_data)
             return order
+
+
+class FlightSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Flight
+        fields = (
+            "id",
+            "route",
+            "airplane",
+            "crew",
+            "departure_time",
+            "arrival_time",
+        )
+
+
+class FlightListSerializer(FlightSerializer):
+    route = serializers.SlugRelatedField(slug_field="route_str", read_only=True)
+    airplane = serializers.SlugRelatedField(slug_field="name", read_only=True)
+    crew = serializers.StringRelatedField(many=True, read_only=True)
+    tickets_available = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Flight
+        fields = (
+            "id",
+            "route",
+            "airplane",
+            "crew",
+            "departure_time",
+            "arrival_time",
+            "tickets_available",
+        )
+
+
+class FlightRetrieveSerializer(serializers.ModelSerializer):
+    route = serializers.SlugRelatedField(slug_field="route_str", read_only=True)
+    airplane = AirplaneListSerializer(read_only=True)
+    crew = serializers.StringRelatedField(many=True, read_only=True)
+    taken_seats = TicketRetrieveForFlightSerializer(
+        many=True, read_only=True, source="tickets"
+    )
+    tickets_available = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Flight
+        fields = (
+            "id",
+            "route",
+            "airplane",
+            "crew",
+            "departure_time",
+            "arrival_time",
+            "tickets_available",
+            "taken_seats",
+        )
