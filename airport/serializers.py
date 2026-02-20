@@ -1,6 +1,5 @@
 from django.db import transaction
 from rest_framework import serializers
-from rest_framework.relations import SlugRelatedField
 
 from airport.models import (
     Airport,
@@ -104,6 +103,18 @@ class TicketSerializer(serializers.ModelSerializer):
             "flight",
         )
 
+    def validate(self, attrs):
+        Ticket.validate_seat(
+            row=attrs["row"],
+            seat=attrs["seat"],
+            flight=attrs["flight"],
+            error_to_raise=serializers.ValidationError,
+        )
+        Ticket.validate_is_departed(
+            flight=attrs["flight"],
+            error_to_raise=serializers.ValidationError
+        )
+
 
 class TicketRetrieveForFlightSerializer(serializers.ModelSerializer):
     class Meta:
@@ -140,6 +151,15 @@ class FlightSerializer(serializers.ModelSerializer):
             "crew",
             "departure_time",
             "arrival_time",
+        )
+
+    def validate(self, attrs):
+        departure_time = attrs.get("departure_time")
+        arrival_time = attrs.get("arrival_time")
+        Flight.validate_arrival_time(
+            departure_time=departure_time,
+            arrival_time=arrival_time,
+            error_to_raise=serializers.ValidationError
         )
 
 

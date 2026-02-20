@@ -1,6 +1,9 @@
+from datetime import datetime
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 
 class Flight(models.Model):
@@ -21,13 +24,31 @@ class Flight(models.Model):
     class Meta:
         ordering = ["departure_time"]
 
-    def clean(self):
-        super().clean()
-        if self.departure_time and self.arrival_time:
-            if self.arrival_time <= self.departure_time:
-                raise ValidationError(
+    @staticmethod
+    def validate_arrival_time(
+        departure_time: datetime,
+        arrival_time,
+        error_to_raise
+    ):
+        if not departure_time:
+            raise error_to_raise({"departure_time": "Departure time is required"})
+        if not arrival_time:
+            raise error_to_raise({"arrival_time": "Arrival time is required"})
+
+        if departure_time and arrival_time:
+            if arrival_time <= departure_time:
+                raise error_to_raise(
                     {"arrival_time": "Arrival time must be after departure time"}
                 )
+
+
+    def clean(self):
+        super().clean()
+        self.validate_arrival_time(
+            departure_time=self.departure_time,
+            arrival_time=self.arrival_time,
+            error_to_raise=ValidationError
+        )
 
     def save(self, *args, **kwargs):
         if self.route_id:
@@ -51,8 +72,8 @@ class Airport(models.Model):
 
 class Airplane(models.Model):
     name = models.CharField(max_length=255, unique=True)
-    rows = models.IntegerField()
-    seats_in_row = models.IntegerField()
+    rows = models.PositiveSmallIntegerField()
+    seats_in_row = models.PositiveSmallIntegerField()
     airplane_type = models.ForeignKey(
         "AirplaneType",
         on_delete=models.CASCADE,
@@ -135,6 +156,49 @@ class Ticket(models.Model):
             ),
         ]
         ordering = ["order", "flight", "row", "seat"]
+
+    @staticmethod
+    def validate_seat(
+            seat: int,
+            row: int,
+            flight: Flight,
+            error_to_raise
+    ):
+        if row < 1 or row > flight.airplane.rows:
+            raise error_to_raise(
+                {
+                    "row": "Row number is out of bounds for the airplane."
+                }
+            )
+        if seat < 1 or seat > flight.airplane.seats_in_row:
+            raise error_to_raise(
+                {
+                    "seat": "Seat number is out of bounds for the airplane."
+                }
+            )
+
+    @staticmethod
+    def validate_is_departed(flight: Flight, error_to_raise):
+        if flight and flight.departure_time and flight.departure_time < timezone.now():
+            raise error_to_raise(
+                {"flight": "Flight has already departed"}
+            )
+
+    def clean(self):
+        super().clean()
+        self.validate_seat(
+            row=self.row,
+            seat=self.seat,
+            flight=self.flight,
+            error_to_raise=ValidationError
+        )
+        self.validate_departure_time(
+            flight=self.flight,
+            error_to_raise=ValidationError
+        )
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return (
