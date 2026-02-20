@@ -5,8 +5,11 @@ from django.db.models.functions import Concat
 from django.utils.dateparse import parse_date
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, OpenApiParameter
-from rest_framework import viewsets, mixins
-from rest_framework.permissions import IsAuthenticated
+from rest_framework import viewsets, mixins, status
+from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.permissions import IsAuthenticated, IsAdminUser
+from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
 from airport.models import (
@@ -30,6 +33,7 @@ from airport.serializers import (
     RouteListSerializer,
     FlightRetrieveSerializer,
     FlightListSerializer,
+    AirplaneImageSerializer,
 )
 
 
@@ -143,6 +147,10 @@ class AirplaneViewSet(viewsets.ModelViewSet):
     def get_serializer_class(self):
         if self.action in ["list", "retrieve"]:
             return AirplaneListSerializer
+
+        if self.action == "upload_image":
+            return AirplaneImageSerializer
+
         return AirplaneSerializer
 
     def get_queryset(self):
@@ -150,6 +158,28 @@ class AirplaneViewSet(viewsets.ModelViewSet):
         if name:
             self.queryset = self.queryset.filter(name__icontains=name).order_by("name")
         return self.queryset
+
+    @extend_schema(
+        description="Upload image to airplane.",
+        request=AirplaneImageSerializer,
+        responses={status.HTTP_200_OK: AirplaneSerializer},
+    )
+    @action(
+        methods=["POST"],
+        detail=True,
+        url_path="upload-image",
+        permission_classes=[IsAdminUser],
+    )
+    def upload_image(self, request, pk=None):
+        """Endpoint for uploading image to airplane."""
+        airplane = self.get_object()
+        serializer = self.get_serializer(airplane, data=request.data)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     @extend_schema(
         parameters=[

@@ -49,6 +49,12 @@ class AirplaneListSerializer(serializers.ModelSerializer):
         )
 
 
+class AirplaneImageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Airplane
+        fields = ("id", "image")
+
+
 class AirplaneTypeSerializer(serializers.ModelSerializer):
     class Meta:
         model = AirplaneType
@@ -111,8 +117,7 @@ class TicketSerializer(serializers.ModelSerializer):
             error_to_raise=serializers.ValidationError,
         )
         Ticket.validate_is_departed(
-            flight=attrs["flight"],
-            error_to_raise=serializers.ValidationError
+            flight=attrs["flight"], error_to_raise=serializers.ValidationError
         )
 
 
@@ -159,7 +164,7 @@ class FlightSerializer(serializers.ModelSerializer):
         Flight.validate_arrival_time(
             departure_time=departure_time,
             arrival_time=arrival_time,
-            error_to_raise=serializers.ValidationError
+            error_to_raise=serializers.ValidationError,
         )
 
 

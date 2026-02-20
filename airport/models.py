@@ -1,9 +1,12 @@
+import os
+import uuid
 from datetime import datetime
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+from django.utils.text import slugify
 
 
 class Flight(models.Model):
@@ -25,11 +28,7 @@ class Flight(models.Model):
         ordering = ["departure_time"]
 
     @staticmethod
-    def validate_arrival_time(
-        departure_time: datetime,
-        arrival_time,
-        error_to_raise
-    ):
+    def validate_arrival_time(departure_time: datetime, arrival_time, error_to_raise):
         if not departure_time:
             raise error_to_raise({"departure_time": "Departure time is required"})
         if not arrival_time:
@@ -41,13 +40,12 @@ class Flight(models.Model):
                     {"arrival_time": "Arrival time must be after departure time"}
                 )
 
-
     def clean(self):
         super().clean()
         self.validate_arrival_time(
             departure_time=self.departure_time,
             arrival_time=self.arrival_time,
-            error_to_raise=ValidationError
+            error_to_raise=ValidationError,
         )
 
     def save(self, *args, **kwargs):
@@ -70,6 +68,13 @@ class Airport(models.Model):
         return self.name
 
 
+def airplane_image_file_path(instance, filename):
+    _, extension = os.path.splitext(filename)
+    filename = f"{slugify(instance.title)}-{uuid.uuid4()}{extension}"
+
+    return os.path.join("uploads/airplanes/", filename)
+
+
 class Airplane(models.Model):
     name = models.CharField(max_length=255, unique=True)
     rows = models.PositiveSmallIntegerField()
@@ -79,6 +84,7 @@ class Airplane(models.Model):
         on_delete=models.CASCADE,
         related_name="airplanes",
     )
+    image = models.ImageField(null=True, upload_to=airplane_image_file_path)
 
     class Meta:
         ordering = ["name"]
@@ -158,31 +164,20 @@ class Ticket(models.Model):
         ordering = ["order", "flight", "row", "seat"]
 
     @staticmethod
-    def validate_seat(
-            seat: int,
-            row: int,
-            flight: Flight,
-            error_to_raise
-    ):
+    def validate_seat(seat: int, row: int, flight: Flight, error_to_raise):
         if row < 1 or row > flight.airplane.rows:
             raise error_to_raise(
-                {
-                    "row": "Row number is out of bounds for the airplane."
-                }
+                {"row": "Row number is out of bounds for the airplane."}
             )
         if seat < 1 or seat > flight.airplane.seats_in_row:
             raise error_to_raise(
-                {
-                    "seat": "Seat number is out of bounds for the airplane."
-                }
+                {"seat": "Seat number is out of bounds for the airplane."}
             )
 
     @staticmethod
     def validate_is_departed(flight: Flight, error_to_raise):
         if flight and flight.departure_time and flight.departure_time < timezone.now():
-            raise error_to_raise(
-                {"flight": "Flight has already departed"}
-            )
+            raise error_to_raise({"flight": "Flight has already departed"})
 
     def clean(self):
         super().clean()
@@ -190,12 +185,9 @@ class Ticket(models.Model):
             row=self.row,
             seat=self.seat,
             flight=self.flight,
-            error_to_raise=ValidationError
+            error_to_raise=ValidationError,
         )
-        self.validate_departure_time(
-            flight=self.flight,
-            error_to_raise=ValidationError
-        )
+        self.validate_departure_time(flight=self.flight, error_to_raise=ValidationError)
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
