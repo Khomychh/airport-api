@@ -253,9 +253,9 @@ class RouteViewSet(viewsets.ModelViewSet):
         destination = self.request.query_params.get("destination", None)
 
         if source:
-            queryset = queryset.filter(source__icontains=source).order_by("source")
+            queryset = queryset.filter(source__name__icontains=source).order_by("source")
         if destination:
-            queryset = queryset.filter(destination__icontains=destination).order_by(
+            queryset = queryset.filter(destination__name__icontains=destination).order_by(
                 "destination"
             )
 
