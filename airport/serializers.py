@@ -166,6 +166,7 @@ class FlightSerializer(serializers.ModelSerializer):
             arrival_time=arrival_time,
             error_to_raise=serializers.ValidationError,
         )
+        return attrs
 
 
 class FlightListSerializer(FlightSerializer):
@@ -194,7 +195,7 @@ class FlightRetrieveSerializer(serializers.ModelSerializer):
     taken_seats = TicketRetrieveForFlightSerializer(
         many=True, read_only=True, source="tickets"
     )
-    tickets_available = serializers.IntegerField(read_only=True)
+    tickets_available = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = Flight
@@ -208,3 +209,8 @@ class FlightRetrieveSerializer(serializers.ModelSerializer):
             "tickets_available",
             "taken_seats",
         )
+
+    def get_tickets_available(self, obj: Flight) -> int:
+        total_seats = obj.airplane.rows * obj.airplane.seats_in_row
+        taken = obj.tickets.count()
+        return total_seats - taken
