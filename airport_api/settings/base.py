@@ -27,6 +27,14 @@ load_dotenv()
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ["SECRET_KEY"]
 
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = True
+
+ALLOWED_HOSTS = []
+
+# Database
+# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
+
 
 INTERNAL_IPS = [
     "127.0.0.1",
@@ -114,7 +122,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = "static/"
-STATIC_ROOT = "/files/staticfiles/"
+STATIC_ROOT = "/files/static/"
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = "/files/media/"
