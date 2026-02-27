@@ -76,7 +76,6 @@ class AuthenticatedOrderTests(TestCase):
         }
 
         response = self.client.post(ORDER_URL, data=data, format='json')
-        print(response.status_code, response.data)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_order_delete_not_allowed(self):
@@ -85,4 +84,59 @@ class AuthenticatedOrderTests(TestCase):
         response = self.client.delete(url)
         self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
 
+    def test_order_ticket_validate_date(self):
+        """
+        Test that ticket validation fails if date is in the past
+        """
+        flight = sample_flight(
+            departure_time=datetime(2021, 1, 1, 12, 0, tzinfo=timezone.utc),
+            arrival_time=datetime(2021, 1, 1, 14, 0, tzinfo=timezone.utc)
+        )
+        data = {
+            "tickets": [
+                {
+                    'flight': flight.id,
+                    "row": 1,
+                    "seat": 1,
+                },
+            ]
+        }
 
+        response = self.client.post(ORDER_URL, data=data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_order_ticket_validate_seat(self):
+        """
+        Test that ticket validation fails if seat is not available
+        """
+        airplane = sample_airplane(
+            rows=10,
+            seats_in_row=6,
+        )
+        flight = sample_flight(
+            airplane=airplane,
+        )
+        data_with_wrong_row = {
+            "tickets": [
+                {
+                    'flight': flight.id,
+                    "row": 11,
+                    "seat": 2,
+                }
+            ]
+        }
+
+        response = self.client.post(ORDER_URL, data=data_with_wrong_row, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        data_with_wrong_seat = {
+            "tickets": [
+                {
+                    'flight': flight.id,
+                    "row": 1,
+                    "seat": 11,
+                }
+            ]
+        }
+        response = self.client.post(ORDER_URL, data=data_with_wrong_seat, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

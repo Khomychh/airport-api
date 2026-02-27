@@ -153,3 +153,15 @@ class AdminFlightTests(TestCase):
         res = self.client.post(FLIGHT_URL, data=data)
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
 
+    def test_flight_validate_arrival_time(self):
+        route = sample_route()
+        airplane = sample_airplane()
+        data = {
+            "route": route.id,
+            "airplane": airplane.id,
+            "departure_time": datetime(2021, 1, 1, 14, 0, tzinfo=timezone.utc).isoformat(),
+            "arrival_time": datetime(2021, 1, 1, 12, 0, tzinfo=timezone.utc).isoformat(),
+        }
+        print(data)
+        res = self.client.post(FLIGHT_URL, data=data)
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
