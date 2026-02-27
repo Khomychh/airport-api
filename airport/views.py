@@ -1,5 +1,3 @@
-from datetime import date
-
 from django.db.models import F, Count, ExpressionWrapper, IntegerField, Value
 from django.db.models.functions import Concat
 from django.utils.dateparse import parse_date
@@ -7,7 +5,6 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework import viewsets, mixins, status
 from rest_framework.decorators import action
-from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
@@ -48,8 +45,10 @@ class FlightViewSet(viewsets.ModelViewSet):
         return FlightSerializer
 
     def get_queryset(self):
-        queryset = self.queryset.select_related("route", "airplane").prefetch_related(
-            "crew"
+        queryset = (
+            self.queryset
+            .select_related("route", "airplane")
+            .prefetch_related("crew")
         )
 
         route = self.request.query_params.get("route", None)
@@ -107,7 +106,8 @@ class FlightViewSet(viewsets.ModelViewSet):
     )
     def list(self, request, *args, **kwargs):
         """
-        Retrieve flights with optional routes, is_tickets_available, departure_date filtering.
+        Retrieve flights with optional routes,
+        is_tickets_available, departure_date filtering.
         """
         return super().list(request, *args, **kwargs)
 
@@ -117,7 +117,10 @@ class AirportViewSet(viewsets.ModelViewSet):
     serializer_class = AirportSerializer
 
     def get_queryset(self):
-        closest_big_city = self.request.query_params.get("closest_big_city", None)
+        closest_big_city = self.request.query_params.get(
+            "closest_big_city",
+            None
+        )
         if closest_big_city:
             self.queryset = self.queryset.filter(
                 closest_big_city__icontains=closest_big_city
@@ -156,7 +159,9 @@ class AirplaneViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         name = self.request.query_params.get("name", None)
         if name:
-            self.queryset = self.queryset.filter(name__icontains=name).order_by("name")
+            self.queryset = self.queryset.filter(
+                name__icontains=name
+            ).order_by("name")
         return self.queryset
 
     @extend_schema(
@@ -253,11 +258,13 @@ class RouteViewSet(viewsets.ModelViewSet):
         destination = self.request.query_params.get("destination", None)
 
         if source:
-            queryset = queryset.filter(source__name__icontains=source).order_by("source")
+            queryset = queryset.filter(
+                source__name__icontains=source
+            ).order_by("source")
         if destination:
-            queryset = queryset.filter(destination__name__icontains=destination).order_by(
-                "destination"
-            )
+            queryset = queryset.filter(
+                destination__name__icontains=destination
+            ).order_by("destination")
 
         return queryset
 

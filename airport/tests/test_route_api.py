@@ -10,7 +10,11 @@ from airport.serializers import RouteListSerializer
 ROUTES_URL = "/api/airport/routes/"
 
 
-def sample_route(source: Airport = None, destination: Airport = None, **params):
+def sample_route(
+        source: Airport = None,
+        destination: Airport = None,
+        **params
+):
     if not source:
         source, _ = Airport.objects.get_or_create(
             name="Test Airport 1", closest_big_city="Test City 1"
@@ -23,7 +27,11 @@ def sample_route(source: Airport = None, destination: Airport = None, **params):
         "distance": 100,
     }
     defaults.update(params)
-    return Route.objects.create(source=source, destination=destination, **defaults)
+    return Route.objects.create(
+        source=source,
+        destination=destination,
+        **defaults
+    )
 
 
 class UnauthenticatedRouteTests(TestCase):
@@ -92,6 +100,10 @@ class AdminRouteTests(TestCase):
     def test_create_route_allowed(self):
         source = Airport.objects.create(name="Test Airport 1")
         destination = Airport.objects.create(name="Test Airport 2")
-        data = {"source": source.id, "destination": destination.id, "distance": 100}
+        data = {
+            "source": source.id,
+            "destination": destination.id,
+            "distance": 100
+        }
         res = self.client.post(ROUTES_URL, data)
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)

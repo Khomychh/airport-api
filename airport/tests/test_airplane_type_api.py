@@ -41,7 +41,10 @@ class AuthorizedAirplaneTypeTests(TestCase):
         sample_airplane_type(name="Another Airport Type")
 
         res = self.client.get(AIRPLANE_TYPE_URL)
-        serializer = AirplaneTypeSerializer(AirplaneType.objects.all(), many=True)
+        serializer = AirplaneTypeSerializer(
+            AirplaneType.objects.all(),
+            many=True
+        )
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(serializer.data, res.data["results"])

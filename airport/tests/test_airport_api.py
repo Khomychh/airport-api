@@ -48,7 +48,10 @@ class AuthorizedAirportTests(TestCase):
     def test_airports_filtered_by_closest_big_city(self):
         sample_airport(closest_big_city="Test City")
         sample_airport(name="Another Airport", closest_big_city="Another City")
-        response = self.client.get(AIRPORT_URL, {"closest_big_city": "Test City"})
+        response = self.client.get(
+            AIRPORT_URL,
+            {"closest_big_city": "Test City"}
+        )
         serializer = AirportSerializer(
             Airport.objects.filter(closest_big_city="Test City"), many=True
         )

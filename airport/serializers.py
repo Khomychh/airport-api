@@ -36,7 +36,10 @@ class AirplaneSerializer(serializers.ModelSerializer):
 
 
 class AirplaneListSerializer(serializers.ModelSerializer):
-    airplane_type = serializers.CharField(source="airplane_type.name", read_only=True)
+    airplane_type = serializers.CharField(
+        source="airplane_type.name",
+        read_only=True
+    )
 
     class Meta:
         model = Airplane
@@ -87,7 +90,10 @@ class RouteSerializer(serializers.ModelSerializer):
 
 class RouteListSerializer(serializers.ModelSerializer):
     source = serializers.CharField(source="source.name", read_only=True)
-    destination = serializers.CharField(source="destination.name", read_only=True)
+    destination = serializers.CharField(
+        source="destination.name",
+        read_only=True
+    )
 
     class Meta:
         model = Route
@@ -171,7 +177,10 @@ class FlightSerializer(serializers.ModelSerializer):
 
 
 class FlightListSerializer(FlightSerializer):
-    route = serializers.SlugRelatedField(slug_field="route_str", read_only=True)
+    route = serializers.SlugRelatedField(
+        slug_field="route_str",
+        read_only=True
+    )
     airplane = serializers.SlugRelatedField(slug_field="name", read_only=True)
     crew = serializers.StringRelatedField(many=True, read_only=True)
     tickets_available = serializers.IntegerField(read_only=True)
@@ -190,7 +199,10 @@ class FlightListSerializer(FlightSerializer):
 
 
 class FlightRetrieveSerializer(serializers.ModelSerializer):
-    route = serializers.SlugRelatedField(slug_field="route_str", read_only=True)
+    route = serializers.SlugRelatedField(
+        slug_field="route_str",
+        read_only=True
+    )
     airplane = AirplaneListSerializer(read_only=True)
     crew = serializers.StringRelatedField(many=True, read_only=True)
     taken_seats = TicketRetrieveForFlightSerializer(

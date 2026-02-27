@@ -10,7 +10,11 @@ from django.utils.text import slugify
 
 
 class Flight(models.Model):
-    route = models.ForeignKey("Route", on_delete=models.CASCADE, related_name="flights")
+    route = models.ForeignKey(
+        "Route",
+        on_delete=models.CASCADE,
+        related_name="flights"
+    )
     route_str = models.CharField(
         max_length=255,
         editable=False,
@@ -28,16 +32,22 @@ class Flight(models.Model):
         ordering = ["departure_time"]
 
     @staticmethod
-    def validate_arrival_time(departure_time: datetime, arrival_time, error_to_raise):
+    def validate_arrival_time(
+            departure_time: datetime,
+            arrival_time, error_to_raise
+    ):
         if not departure_time:
-            raise error_to_raise({"departure_time": "Departure time is required"})
+            raise error_to_raise(
+                {"departure_time": "Departure time is required"}
+            )
         if not arrival_time:
             raise error_to_raise({"arrival_time": "Arrival time is required"})
 
         if departure_time and arrival_time:
             if arrival_time <= departure_time:
                 raise error_to_raise(
-                    {"arrival_time": "Arrival time must be after departure time"}
+                    {"arrival_time": "Arrival time must be "
+                                     "after departure time"}
                 )
 
     def clean(self):
@@ -137,7 +147,9 @@ class Route(models.Model):
 class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="orders"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="orders"
     )
 
     class Meta:
@@ -153,12 +165,17 @@ class Ticket(models.Model):
     flight = models.ForeignKey(
         "Flight", on_delete=models.CASCADE, related_name="tickets"
     )
-    order = models.ForeignKey("Order", on_delete=models.CASCADE, related_name="tickets")
+    order = models.ForeignKey(
+        "Order",
+        on_delete=models.CASCADE,
+        related_name="tickets"
+    )
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["row", "seat", "flight"], name="unique_ticket_for_flight"
+                fields=["row", "seat", "flight"],
+                name="unique_ticket_for_flight"
             ),
         ]
         ordering = ["order", "flight", "row", "seat"]
@@ -176,7 +193,7 @@ class Ticket(models.Model):
 
     @staticmethod
     def validate_is_departed(flight: Flight, error_to_raise):
-        if flight and flight.departure_time and flight.departure_time < timezone.now():
+        if flight and flight.departure_time < timezone.now():
             raise error_to_raise({"flight": "Flight has already departed"})
 
     def clean(self):
@@ -187,7 +204,10 @@ class Ticket(models.Model):
             flight=self.flight,
             error_to_raise=ValidationError,
         )
-        self.validate_departure_time(flight=self.flight, error_to_raise=ValidationError)
+        self.validate_departure_time(
+            flight=self.flight,
+            error_to_raise=ValidationError
+        )
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)

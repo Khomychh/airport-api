@@ -25,7 +25,9 @@ def sample_airplane_type(**params):
 def sample_airplane(airplane_type: AirplaneType = None, **params):
     """Create and return a sample airplane"""
     if not airplane_type:
-        airplane_type, _ = AirplaneType.objects.get_or_create(name="Test Airplane Type")
+        airplane_type, _ = AirplaneType.objects.get_or_create(
+            name="Test Airplane Type"
+        )
     defaults = {
         "name": "Test Airplane",
         "rows": 10,

@@ -17,7 +17,10 @@ FLIGHT_URL = reverse("airport:flight-list")
 
 
 def sample_flight(
-    route: Route = None, airplane: Airplane = None, crew: list[Crew] = None, **params
+        route: Route = None,
+        airplane: Airplane = None,
+        crew: list[Crew] = None,
+        **params
 ) -> Flight:
     if route is None:
         route = sample_route()
@@ -75,7 +78,7 @@ class AuthorizedFlightTests(TestCase):
                     F("airplane__rows") * F("airplane__seats_in_row"),
                     output_field=IntegerField(),
                 )
-                                  - Count("tickets", distinct=True)
+                - Count("tickets", distinct=True)
             )
         )
         return queryset
@@ -88,8 +91,13 @@ class AuthorizedFlightTests(TestCase):
         self.assertEqual(response.data["results"], serializer.data)
 
     def test_flight_list_filtering_by_departure_date(self):
-        response = self.client.get(FLIGHT_URL, {"departure_date": "2021-01-01"})
-        queryset = self.get_queryset().filter(departure_time__date="2021-01-01")
+        response = self.client.get(
+            FLIGHT_URL,
+            {"departure_date": "2021-01-01"}
+        )
+        queryset = self.get_queryset().filter(
+            departure_time__date="2021-01-01"
+        )
         serializer = FlightListSerializer(queryset, many=True)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -102,7 +110,9 @@ class AuthorizedFlightTests(TestCase):
         )
         sample_flight(route=route)
         response = self.client.get(FLIGHT_URL, {"route": route.route_str})
-        queryset = self.get_queryset().filter(route_str__icontains=route.route_str)
+        queryset = self.get_queryset().filter(
+            route_str__icontains=route.route_str
+        )
         serializer = FlightListSerializer(queryset, many=True)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -146,8 +156,12 @@ class AdminFlightTests(TestCase):
         data = {
             "route": route.id,
             "airplane": airplane.id,
-            "departure_time": datetime(2021, 1, 1, 12, 0, tzinfo=timezone.utc).isoformat(),
-            "arrival_time": datetime(2021, 1, 1, 14, 0, tzinfo=timezone.utc).isoformat(),
+            "departure_time": datetime(
+                2021, 1, 1, 12, 0, tzinfo=timezone.utc
+            ).isoformat(),
+            "arrival_time": datetime(
+                2021, 1, 1, 14, 0, tzinfo=timezone.utc
+            ).isoformat(),
         }
         print(data)
         res = self.client.post(FLIGHT_URL, data=data)
@@ -159,8 +173,12 @@ class AdminFlightTests(TestCase):
         data = {
             "route": route.id,
             "airplane": airplane.id,
-            "departure_time": datetime(2021, 1, 1, 14, 0, tzinfo=timezone.utc).isoformat(),
-            "arrival_time": datetime(2021, 1, 1, 12, 0, tzinfo=timezone.utc).isoformat(),
+            "departure_time": datetime(
+                2021, 1, 1, 14, 0, tzinfo=timezone.utc
+            ).isoformat(),
+            "arrival_time": datetime(
+                2021, 1, 1, 12, 0, tzinfo=timezone.utc
+            ).isoformat(),
         }
         print(data)
         res = self.client.post(FLIGHT_URL, data=data)
