@@ -35,6 +35,7 @@ def sample_flight(
         "departure_time": datetime(2021, 1, 1, 12, 0, tzinfo=timezone.utc),
         "arrival_time": datetime(2021, 1, 1, 14, 0, tzinfo=timezone.utc),
     }
+    defaults.update(params)
     flight = Flight.objects.create(route=route, airplane=airplane, **defaults)
     flight.crew.add(*crew)
     return flight
