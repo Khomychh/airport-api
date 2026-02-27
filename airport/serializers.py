@@ -119,6 +119,7 @@ class TicketSerializer(serializers.ModelSerializer):
         Ticket.validate_is_departed(
             flight=attrs["flight"], error_to_raise=serializers.ValidationError
         )
+        return attrs
 
 
 class TicketRetrieveForFlightSerializer(serializers.ModelSerializer):
