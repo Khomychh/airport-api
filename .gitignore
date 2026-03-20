@@ -1,0 +1,28 @@
+# --- Virtual environments ---
+venv/
+.venv/
+ENV/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+*.log
+
+# --- Django ---
+*.sqlite3
+
+
+# --- Environment / secrets ---
+.env
+
+# --- IDEs / editors ---
+.vscode/
+.idea/
+*.swp
+*.swo
